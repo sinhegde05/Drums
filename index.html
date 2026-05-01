@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>BeatPad v2</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    /* =============================================
+       CSS VARIABLES
+    ============================================= */
+    :root {
+      --bg: #080808;
+      --surface: #111;
+      --surface2: #181818;
+      --surface3: #1f1f1f;
+      --border: #252525;
+      --border2: #333;
+      --accent: #ff3c00;
+      --accent2: #ff9500;
+      --accent3: #00e5ff;
+      --text: #e8e8e8;
+      --text-dim: #444;
+      --text-mid: #888;
+      --radius: 10px;
+      --radius-sm: 6px;
+
+      --pad-kick:    #ff3c00;
+      --pad-snare:   #ff7a00;
+      --pad-hihat:   #ffd000;
+      --pad-openhat: #aaff00;
+      --pad-clap:    #00e5ff;
+      --pad-tom:     #ff3c6e;
+      --pad-crash:   #a855f7;
+      --pad-rim:     #22d3ee;
+    }
+
+    * {
+      margin: 0; padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      min-height: 100vh;
+      padding: 0 0 60px;
+      overflow-x: hidden;
+    }
+
+    /* =============================================
+       LOADING SCREEN
+    ============================================= */
+    #loading-screen {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      transition: opacity 0.4s ease;
+    }
+
+    .loading-logo {
+      font-family: 'Orbitron', monospace;
+      font-size: 2.5rem;
+      font-weight: 900;
+      letter-spacing: 8px;
+      color: var(--text);
+    }
+
+    .loading-logo span { color: var(--accent); }
+
+    .loading-track {
+      width: 280px;
+      height: 3px;
+      background: var(--surface3);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    #loading-bar {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+      transition: width 0.3s ease;
+      border-radius: 99px;
+      box-shadow: 0 0 12px var(--accent);
+    }
+
+    #loading-label {
+      font-size: 0.65rem;
+      letter-spacing: 2px;
+      color: var(--text-mid);
+      text-transform: uppercase;
+    }
+
+    .loading-hint {
+      font-size: 0.6rem;
+      color: var(--text-dim);
+      letter-spacing: 1px;
+      margin-top: 8px;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.4; }
+      50% { opacity: 1; }
+    }
+
+    /* =============================================
+       HEADER
+    ============================================= */
+    header {
+      padding: 20px 20px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .logo {
+      font-family: 'Orbitron', monospace;
+      font-size: 1.6rem;
+      font-weight: 900;
+      letter-spacing: 6px;
+    }
+
+    .logo span { color: var(--accent); }
+
+    .header-right {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* =============================================
+       LAYOUT WRAPPER
+    ============================================= */
+    .app-body {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    /* =============================================
+       SECTION LABEL
+    ============================================= */
+    .section-label {
+      font-size: 0.55rem;
+      letter-spacing: 3px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    /* =============================================
+       TOP ROW: BPM + TRANSPORT + CONTROLS
+    ============================================= */
+    .top-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .bpm-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+
+    .bpm-value {
+      font-family: 'Orbitron', monospace;
+      font-size: 2.4rem;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1;
+    }
+
+    .transport-block {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn-play {
+      padding: 14px 28px;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: var(--radius);
+      font-family: 'Orbitron', monospace;
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.08s;
+      white-space: nowrap;
+    }
+
+    .btn-play:active { transform: scale(0.96); }
+    .btn-play.playing { background: #1a1a1a; border: 1px solid var(--border2); }
+
+    .transport-sub {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-sm {
+      flex: 1;
+      padding: 9px 10px;
+      background: var(--surface);
+      color: var(--text-mid);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.6rem;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: center;
+    }
+
+    .btn-sm:hover { color: var(--text); border-color: var(--border2); }
+    .btn-sm.active { background: #3a0000; color: var(--accent); border-color: var(--accent); }
+    .btn-sm.recording { background: #3a0000; color: #ff6060; border-color: #ff6060;
+      animation: recpulse 1s infinite; }
+
+    @keyframes recpulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .vol-swing-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .mini-control {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mini-label {
+      font-size: 0.55rem;
+      letter-spacing: 2px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      width: 50px;
+      flex-shrink: 0;
+    }
+
+    .mini-value {
+      font-family: 'Orbitron', monospace;
+      font-size: 0.8rem;
+      color: var(--accent2);
+      width: 44px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+      height: 4px;
+    }
+
+    /* =============================================
+       VISUALIZER ROW
+    ============================================= */
+    .viz-row {
+      display: grid;
+      grid-template-columns: 1fr 28px;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    #waveform {
+      width: 100%;
+      height: 64px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: block;
+    }
+
+    #vu-meter {
+      width: 28px;
+      height: 64px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: block;
+    }
+
+    /* =============================================
+       PAD GRID
+    ============================================= */
+    .pad-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .pad {
+      aspect-ratio: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.06s ease;
+    }
+
+    /* Color strip at top */
+    .pad::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--pad-color);
+    }
+
+    /* Glow flash on hit */
+    .pad::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--pad-color);
+      opacity: 0;
+      transition: opacity 0.04s ease;
+    }
+
+    .pad.active::after { opacity: 0.2; }
+    .pad.active { transform: scale(0.93); }
+
+    .pad.custom-sample::before {
+      background: linear-gradient(90deg, var(--pad-color), var(--accent3));
+    }
+
+    .pad[data-drum="kick"]    { --pad-color: var(--pad-kick); }
+    .pad[data-drum="snare"]   { --pad-color: var(--pad-snare); }
+    .pad[data-drum="hihat"]   { --pad-color: var(--pad-hihat); }
+    .pad[data-drum="openhat"] { --pad-color: var(--pad-openhat); }
+    .pad[data-drum="clap"]    { --pad-color: var(--pad-clap); }
+    .pad[data-drum="tom"]     { --pad-color: var(--pad-tom); }
+    .pad[data-drum="crash"]   { --pad-color: var(--pad-crash); }
+    .pad[data-drum="rim"]     { --pad-color: var(--pad-rim); }
+
+    .pad-name {
+      font-family: 'Orbitron', monospace;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: var(--text);
+      z-index: 1;
+    }
+
+    .pad-key {
+      font-size: 0.55rem;
+      color: var(--text-dim);
+      margin-top: 3px;
+      z-index: 1;
+    }
+
+    /* Upload button on pad — small icon in corner */
+    .pad-upload-btn {
+      position: absolute;
+      bottom: 6px;
+      right: 6px;
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      color: var(--text-dim);
+      cursor: pointer;
+      z-index: 2;
+      transition: background 0.15s;
+    }
+
+    .pad-upload-btn:hover { background: rgba(255,255,255,0.12); }
+
+    .sample-upload { display: none; }
+
+    /* =============================================
+       STEP SEQUENCER
+    ============================================= */
+    .sequencer-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .seq-row {
+      display: grid;
+      grid-template-columns: 64px 1fr;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .seq-row:last-child { margin-bottom: 0; }
+
+    .seq-drum-label {
+      font-family: 'Orbitron', monospace;
+      font-size: 0.55rem;
+      letter-spacing: 1px;
+      color: var(--text-mid);
+      text-align: right;
+      padding-right: 8px;
+    }
+
+    .seq-steps {
+      display: grid;
+      grid-template-columns: repeat(16, 1fr);
+      gap: 4px;
+    }
+
+    .seq-step {
+      height: 24px;
+      border-radius: 3px;
+      background: var(--surface3);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.1s;
+      position: relative;
+    }
+
+    /* Groups of 4 steps separated by slightly larger gap */
+    .seq-step:nth-child(4n) { margin-right: 2px; }
+
+    .seq-step.on {
+      background: var(--pad-color);
+      border-color: var(--pad-color);
+    }
+
+    .seq-step.playing {
+      outline: 2px solid rgba(255,255,255,0.7);
+      outline-offset: 1px;
+    }
+
+    /* Each row gets a pad color for its steps */
+    .seq-row[data-drum="kick"]    { --pad-color: var(--pad-kick); }
+    .seq-row[data-drum="snare"]   { --pad-color: var(--pad-snare); }
+    .seq-row[data-drum="hihat"]   { --pad-color: var(--pad-hihat); }
+    .seq-row[data-drum="clap"]    { --pad-color: var(--pad-clap); }
+    .seq-row[data-drum="openhat"] { --pad-color: var(--pad-openhat); }
+    .seq-row[data-drum="tom"]     { --pad-color: var(--pad-tom); }
+
+    /* Beat markers: subtle ticks every 4 steps */
+    .seq-steps::after {
+      content: '';
+      display: none;
+    }
+
+    /* =============================================
+       EFFECTS PANEL
+    ============================================= */
+    .effects-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .fx-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .fx-title {
+      font-family: 'Orbitron', monospace;
+      font-size: 0.6rem;
+      letter-spacing: 2px;
+      color: var(--accent3);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+
+    .fx-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .fx-label {
+      font-size: 0.55rem;
+      letter-spacing: 1px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      width: 38px;
+      flex-shrink: 0;
+    }
+
+    .fx-value {
+      font-family: 'Orbitron', monospace;
+      font-size: 0.65rem;
+      color: var(--text-mid);
+      width: 42px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    /* =============================================
+       VELOCITY PICKER POPUP
+    ============================================= */
+    #velocity-picker {
+      position: fixed;
+      display: none;
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      z-index: 500;
+      width: 150px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+    }
+
+    #velocity-picker label {
+      font-size: 0.6rem;
+      letter-spacing: 2px;
+      color: var(--text-dim);
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    /* =============================================
+       TOAST NOTIFICATION
+    ============================================= */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: 99px;
+      padding: 8px 20px;
+      font-size: 0.65rem;
+      letter-spacing: 1px;
+      color: var(--text-mid);
+      opacity: 0;
+      transition: all 0.3s ease;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 999;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* =============================================
+       KEYBOARD HINT
+    ============================================= */
+    .keyboard-hint {
+      text-align: center;
+      font-size: 0.55rem;
+      letter-spacing: 2px;
+      color: var(--text-dim);
+      padding: 0 20px;
+    }
+
+    kbd {
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 0.55rem;
+      color: var(--text-mid);
+    }
+
+    /* =============================================
+       RESPONSIVE — MOBILE LANDSCAPE
+    ============================================= */
+    @media (max-width: 600px) {
+      .top-row {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: auto auto;
+      }
+
+      .transport-block {
+        grid-column: 1 / -1;
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+
+      .btn-play { flex: 1; }
+
+      .effects-panel {
+        grid-template-columns: 1fr;
+      }
+
+      .pad-name { font-size: 0.65rem; }
+      .pad-key  { display: none; }
+
+      .seq-steps {
+        grid-template-columns: repeat(16, 1fr);
+        gap: 2px;
+      }
+
+      .seq-step { height: 18px; }
+    }
+
+    @media (orientation: landscape) and (max-height: 500px) {
+      .app-body { gap: 12px; padding: 12px; }
+      #waveform { height: 40px; }
+      #vu-meter { height: 40px; }
+      .pad { aspect-ratio: 1.4; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==========================================
+       LOADING SCREEN
+  =========================================== -->
+  <div id="loading-screen">
+    <div class="loading-logo">BEAT<span>PAD</span></div>
+    <div class="loading-track">
+      <div id="loading-bar"></div>
+    </div>
+    <div id="loading-label">Tap anywhere to start</div>
+    <div class="loading-hint">tap anywhere to initialise audio</div>
+  </div>
+
+  <!-- ==========================================
+       HEADER
+  =========================================== -->
+  <header>
+    <div class="logo">BEAT<span>PAD</span> <span style="font-size:0.6rem;color:var(--text-dim);letter-spacing:3px;">V2</span></div>
+  </header>
+
+  <div class="app-body">
+
+    <!-- ========================================
+         TOP ROW: BPM + TRANSPORT + VOL/SWING
+    ========================================= -->
+    <div class="top-row">
+
+      <!-- BPM -->
+      <div class="bpm-block">
+        <div class="section-label">// tempo</div>
+        <div class="bpm-value" id="bpm-display">120</div>
+        <input type="range" id="bpm-slider" min="60" max="200" value="120" style="margin-top:8px;width:100%">
+      </div>
+
+      <!-- Transport -->
+      <div class="transport-block">
+        <button class="btn-play" id="btn-play">▶ PLAY</button>
+        <div class="transport-sub">
+          <button class="btn-sm" id="btn-loop-rec">⏺ LOOP REC</button>
+          <button class="btn-sm" id="btn-record">⏺ RECORD</button>
+          <button class="btn-sm" id="btn-clear">CLEAR</button>
+        </div>
+      </div>
+
+      <!-- Volume + Swing -->
+      <div class="vol-swing-block">
+        <div class="section-label">// mix</div>
+        <div class="mini-control">
+          <div class="mini-label">VOL</div>
+          <input type="range" id="vol-slider" min="0" max="100" value="80">
+          <div class="mini-value" id="vol-display">80%</div>
+        </div>
+        <div class="mini-control">
+          <div class="mini-label">SWING</div>
+          <input type="range" id="swing-slider" min="0" max="100" value="0">
+          <div class="mini-value" id="swing-display">0%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================
+         VISUALIZER
+    ========================================= -->
+    <div>
+      <div class="section-label">// waveform + level</div>
+      <div class="viz-row">
+        <canvas id="waveform" height="64"></canvas>
+        <canvas id="vu-meter" width="28" height="64"></canvas>
+      </div>
+    </div>
+
+    <!-- ========================================
+         DRUM PADS — 8 pads, 4x2 grid
+    ========================================= -->
+    <div>
+      <div class="section-label">// pads — tap or use keyboard</div>
+      <div class="pad-grid">
+
+        <div class="pad" data-drum="kick">
+          <div class="pad-name">KICK</div>
+          <div class="pad-key"><kbd>Q</kbd></div>
+          <label class="pad-upload-btn" title="Load custom sample">↑
+            <input class="sample-upload" type="file" accept="audio/*" data-drum="kick">
+          </label>
+        </div>
+
+        <div class="pad" data-drum="snare">
+          <div class="pad-name">SNARE</div>
+          <div class="pad-key"><kbd>W</kbd></div>
+          <label class="pad-upload-btn" title="Load custom sample">↑
+            <input class="sample-upload" type="file" accept="audio/*" data-drum="snare">
+          </label>
+        </div>
+
+        <div class="pad" data-drum="hihat">
+          <div class="pad-name">HI-HAT</div>
+          <div class="pad-key"><kbd>E</kbd></div>
+          <label class="pad-upload-btn" title="Load custom sample">↑
+            <input class="sample-upload" type="file" accept="audio/*" data-drum="hihat">
+          </label>
+        </div>
+
+        <div class="pad" data-drum="openhat">
+          <div class="pad-name">OPEN</div>
+          <div class="pad-key"><kbd>R</kbd></div>
+          <label class="pad-upload-btn" title="Load custom sample">↑
+            <input class="sample-upload" type="file" accept="audio/*" data-drum="openhat">
+          </label>
+        </div>
+
+        <div class="pad" data-drum="clap">
+          <div class="pad-name">CLAP</div>
+          <div class="pad-key"><kbd>A</kbd></div>
+          <label class="pad-upload-btn" title="Load custom sample">↑
+            <input class="sample-upload" type="file" accept="audio/*" data-drum="clap">
+          </label>
+        </div>
+
+        <div class="pad" data-drum="tom">
+          <div class="pad-name">TOM</div>
+          <div class="pad-key"><kbd>S</kbd></div>
+          <label class="pad-upload-btn" title="Load custom sample">↑
+            <input class="sample-upload" type="file" accept="audio/*" data-drum="tom">
+          </label>
+        </div>
+
+        <div class="pad" data-drum="crash">
+          <div class="pad-name">CRASH</div>
+          <div class="pad-key"><kbd>D</kbd></div>
+          <label class="pad-upload-btn" title="Load custom sample">↑
+            <input class="sample-upload" type="file" accept="audio/*" data-drum="crash">
+          </label>
+        </div>
+
+        <div class="pad" data-drum="rim">
+          <div class="pad-name">RIM</div>
+          <div class="pad-key"><kbd>F</kbd></div>
+          <label class="pad-upload-btn" title="Load custom sample">↑
+            <input class="sample-upload" type="file" accept="audio/*" data-drum="rim">
+          </label>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ========================================
+         16-STEP SEQUENCER
+    ========================================= -->
+    <div class="sequencer-section">
+      <div class="section-label">// step sequencer — 16 steps &nbsp;·&nbsp; right-click step to set velocity</div>
+
+      <div class="seq-row" data-drum="kick">
+        <div class="seq-drum-label">KICK</div>
+        <div class="seq-steps" id="seq-kick"></div>
+      </div>
+      <div class="seq-row" data-drum="snare">
+        <div class="seq-drum-label">SNARE</div>
+        <div class="seq-steps" id="seq-snare"></div>
+      </div>
+      <div class="seq-row" data-drum="hihat">
+        <div class="seq-drum-label">HI-HAT</div>
+        <div class="seq-steps" id="seq-hihat"></div>
+      </div>
+      <div class="seq-row" data-drum="clap">
+        <div class="seq-drum-label">CLAP</div>
+        <div class="seq-steps" id="seq-clap"></div>
+      </div>
+      <div class="seq-row" data-drum="openhat">
+        <div class="seq-drum-label">OPEN</div>
+        <div class="seq-steps" id="seq-openhat"></div>
+      </div>
+      <div class="seq-row" data-drum="tom">
+        <div class="seq-drum-label">TOM</div>
+        <div class="seq-steps" id="seq-tom"></div>
+      </div>
+    </div>
+
+    <!-- ========================================
+         EFFECTS PANEL
+    ========================================= -->
+    <div class="effects-panel">
+
+      <!-- REVERB -->
+      <div class="fx-group">
+        <div class="fx-title">REVERB</div>
+        <div class="fx-row">
+          <div class="fx-label">WET</div>
+          <input type="range" id="reverb-slider" min="0" max="100" value="0">
+          <div class="fx-value" id="reverb-display">0%</div>
+        </div>
+      </div>
+
+      <!-- DELAY -->
+      <div class="fx-group">
+        <div class="fx-title">DELAY</div>
+        <div class="fx-row">
+          <div class="fx-label">TIME</div>
+          <input type="range" id="delay-time-slider" min="50" max="800" value="300">
+          <div class="fx-value" id="delay-time-display">300ms</div>
+        </div>
+        <div class="fx-row">
+          <div class="fx-label">FDBK</div>
+          <input type="range" id="delay-fb-slider" min="0" max="85" value="20">
+          <div class="fx-value" id="delay-fb-display">20%</div>
+        </div>
+        <div class="fx-row">
+          <div class="fx-label">MIX</div>
+          <input type="range" id="delay-wet-slider" min="0" max="100" value="0">
+          <div class="fx-value" id="delay-wet-display">0%</div>
+        </div>
+      </div>
+
+      <!-- FILTER -->
+      <div class="fx-group">
+        <div class="fx-title">FILTER</div>
+        <div class="fx-row">
+          <div class="fx-label">CUT</div>
+          <input type="range" id="filter-slider" min="200" max="20000" value="18000">
+          <div class="fx-value" id="filter-display">18kHz</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Keyboard hint -->
+    <div class="keyboard-hint">
+      <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd>
+      <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd>
+      &nbsp;·&nbsp;
+      <kbd>SPACE</kbd> play/stop
+      &nbsp;·&nbsp;
+      right-click step = velocity
+    </div>
+
+  </div><!-- end .app-body -->
+
+  <!-- Velocity picker popup -->
+  <div id="velocity-picker">
+    <label>VELOCITY</label>
+    <input type="range" id="velocity-picker-slider" min="1" max="100" value="100">
+  </div>
+
+  <!-- Toast -->
+  <div id="toast"></div>
+
+  <script src="audio.js"></script>
+  <script src="app.js"></script>
+
+  <!-- Resize canvas to match display size -->
+  <script>
+    function resizeCanvas() {
+      const wc = document.getElementById('waveform');
+      wc.width = wc.offsetWidth;
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+  </script>
+
+</body>
+</html>
